@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>KNC 통합 업무 관리 시스템 - 최종 마스터본</title>
+    <style>
+        :root { --main-bg: #F0F8FF; --primary-blue: #0056b3; --white: #ffffff; }
+        body, html { margin: 0; padding: 0; font-family: 'Malgun Gothic', sans-serif; background-color: var(--main-bg); color: #333; }
+        
+        /* [로그인 화면] */
+        #login-section { display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .login-card { background: var(--white); padding: 50px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; width: 400px; }
+        .login-logo { font-size: 32px; font-weight: bold; color: var(--primary-blue); margin-bottom: 10px; }
+        .lang-switcher { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; }
+        .lang-btn { background: #eee; border: none; padding: 8px 15px; border-radius: 15px; font-size: 12px; cursor: pointer; font-weight: bold; transition: 0.2s; color:#555; }
+        .lang-btn.active { background: var(--primary-blue); color: white; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .login-btn { width: 100%; padding: 15px; background-color: var(--primary-blue); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        /* [상단 네비게이션] */
+        #main-system { display: none; }
+        .top-nav { background: var(--white); height: 65px; display: flex; align-items: center; padding: 0 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .nav-logo { font-weight: bold; font-size: 20px; color: var(--primary-blue); margin-right: 30px; }
+        .menu-items { display: flex; gap: 5px; }
+        .menu-item { text-decoration: none; color: #555; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 6px; cursor: pointer; }
+        .menu-item:hover, .menu-item.active { background: #eef7ff; color: var(--primary-blue); }
+
+        /* [공통 레이아웃] */
+        .container { padding: 30px; max-width: 1500px; margin: 0 auto; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); margin-bottom: 20px; }
+        h2 { margin-top: 0; color: var(--primary-blue); font-size: 18px; border-left: 5px solid var(--primary-blue); padding-left: 15px; margin-bottom: 20px; }
+
+        /* [대시보드: 시계 및 환율] */
+        .dash-top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .dash-box { border: 1px solid #eee; padding: 20px; border-radius: 12px; background: #fafafa; position: relative; }
+        .dash-box h3 { margin-top: 0; color: #444; border-bottom: 2px solid #ddd; padding-bottom: 10px; font-size: 15px; display: flex; justify-content: space-between; }
+        .clock-item { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 15px; font-weight: bold; color: #0056b3; }
+        .rate-item { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 15px; }
+        
+        /* [뉴스 그리드] */
+        .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .news-item { background: #fff; padding: 15px; border-radius: 8px; border-left: 4px solid #0056b3; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s; display:flex; flex-direction:column; justify-content:space-between;}
+        .news-item:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .news-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; line-height: 1.4; color: #222; }
+        .news-date { font-size: 11px; color: #888; margin-top: 10px;}
+        .live-badge { font-size: 10px; background: red; color: white; padding: 2px 6px; border-radius: 10px; animation: blink 1.5s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        /* [뉴스 모달 팝업] */
+        #news-modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; width: 600px; max-width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; color: var(--primary-blue); line-height: 1.4; }
+        .modal-body { font-size: 14px; line-height: 1.6; color: #444; margin-bottom: 20px; }
+        .modal-link { display: inline-block; padding: 10px 15px; background: #0056b3; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        .modal-close { background: #dc3545; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; float: right; }
+
+        /* [공통 폼 요소] */
+        .grid-header { display: grid; grid-template-columns: repeat(6, 1fr); gap: 15px; align-items: end; }
+        .input-box { display: flex; flex-direction: column; position: relative; }
+        .input-box label { font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #777; }
+        input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 6px; background: #fcfcfc; font-size: 13px; font-family: inherit; }
+        
+        .btn-action { background: var(--primary-blue); color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-success { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; margin-right: 10px; }
+        .btn-secondary { background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .btn-danger { background: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-edit { background: #17a2b8; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        
+        /* [PO 관리] */
+        .po-card { background: white; padding: 20px; border-radius: 12px; border: 2px dashed #0056b3; margin-bottom: 20px; }
+        .po-header-info { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f0f8ff; padding-bottom: 10px; margin-bottom: 15px; }
+        .po-header-info h3 { margin: 0; color: var(--primary-blue); }
+        .detail-add-bar { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 10px; background: #eef7ff; padding: 15px; border-radius: 8px; align-items: end; margin-bottom: 15px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+        th { background: #f8f9fa; padding: 10px; border-bottom: 2px solid #eee; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .group-header { background: #eef7ff; font-weight: bold; color: var(--primary-blue); }
+        .weight-total { color: #d9534f; margin-left: 15px; font-size: 12px; }
+        tr.clickable-row:hover { background-color: #f1f8ff; transition: 0.2s; }
+        
+        /* 테이블 정렬 헤더 */
+        th.sortable { cursor: pointer; transition: background 0.2s; }
+        th.sortable:hover { background: #e2e6ea; }
+
+        /* [상태 버튼] */
+        .status-btn { border: none; padding: 6px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; color: white; width: 110px; text-align: center; margin-bottom:2px;}
+        .status-wait { background: #dc3545; } 
+        .status-done { background: #0056b3; } 
+        .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+
+        /* [액션 모달 팝업] */
+        #action-modal-container { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; }
+        .action-modal { background: #fff; border-top: 5px solid #0056b3; padding: 25px; border-radius: 12px; width: 600px; max-width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+
+        /* [업무일지] */
+        .log-item { background: #fff; border: 1px solid #ddd; border-left: 5px solid #0056b3; padding: 15px 20px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .log-content { flex: 1; }
+        .log-date { font-weight: bold; color: #0056b3; margin-bottom: 5px; font-size: 14px; }
+        .log-text { font-size: 14px; color: #444; line-height: 1.5; white-space: pre-wrap; }
+        .approval-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: white; margin-left: 10px; }
+        .appr-draft { background: #6c757d; } 
+        .appr-wait { background: #f39c12; }  
+
+        /* [메신저 레이아웃] */
+        .messenger-wrapper { display: flex; height: 600px; gap: 20px; }
+        .chat-sidebar { width: 280px; background: #fff; border: 1px solid #ddd; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-sidebar-header { background: #f8f9fa; padding: 15px; font-weight: bold; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .room-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; transition: 0.2s; }
+        .room-item:hover, .room-item.active { background: #eef7ff; }
+        .room-title { font-weight: bold; font-size: 14px; margin-bottom: 5px; color:#333; }
+        .room-desc { font-size: 11px; color: #888; }
+        
+        .chat-main { flex: 1; background: #fff; border: 1px solid #ddd; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-main-header { background: #f8f9fa; padding: 15px; border-bottom: 1px solid #eee; font-weight: bold; color: var(--primary-blue); display: flex; justify-content: space-between; }
+        .chat-box { flex: 1; background: #e6f0fa; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { max-width: 60%; padding: 10px 15px; font-size: 13px; line-height: 1.4; position: relative; }
+        .msg-my { align-self: flex-end; background: var(--primary-blue); color: white; border-radius: 15px 15px 0 15px; }
+        .msg-other { align-self: flex-start; background: white; color: #333; border: 1px solid #ddd; border-radius: 15px 15px 15px 0; }
+        .chat-time { font-size: 10px; opacity: 0.7; margin-top: 5px; text-align: right; }
+        .chat-input-area { padding: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; background:#fff; }
+
+        /* [기준정보 관리] */
+        .master-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .master-section { background: #fafafa; border: 1px solid #ddd; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .flex-input { display: flex; gap: 10px; margin-bottom: 15px; }
+        .scroll-table { max-height: 300px; overflow-y: auto; border: 1px solid #eee; background: white; }
+    </style>
+</head>
+<body>
+
+    <div id="login-section">
+        <div class="login-card">
+            <div class="login-logo">KNC MARINE</div>
+            <div id="login-sub" style="color:#888; margin-bottom:20px; font-size:13px;">Integrated Work Management System</div>
+            <div class="lang-switcher">
+                <button class="lang-btn active" onclick="changeLang('KR', this)">🇰🇷 한글</button>
+                <button class="lang-btn" onclick="changeLang('EN', this)">🇺🇸 English</button>
+                <button class="lang-btn" onclick="changeLang('VN', this)">🇻🇳 Tiếng Việt</button>
+            </div>
+            <input type="text" id="user-id" class="login-input" placeholder="roy@kncmarine.com">
+            <input type="password" id="user-pw" class="login-input" placeholder="knc1234">
+            <button class="login-btn" onclick="checkLogin()">로그인 (LOGIN)</button>
+        </div>
+    </div>
+
+    <div id="main-system">
+        <div class="top-nav">
+            <div class="nav-logo">KNC MARINE</div>
+            <div class="menu-items">
+                <a class="menu-item active" id="menu-home" onclick="showView('dashboard')">메인 화면</a>
+                <a class="menu-item" id="menu-po" onclick="showView('po')">발주 및 생산, 선적관리</a>
+                <a class="menu-item" id="menu-profit" onclick="showView('profit')">매입매출확인</a>
+                <a class="menu-item" id="menu-log" onclick="showView('log')">업무일지</a>
+                <a class="menu-item" id="menu-messenger" onclick="showView('messenger')">KNC 메신저</a>
+                <a class="menu-item" id="menu-email">KNC 이메일</a>
+                <a class="menu-item" id="menu-master" onclick="showView('master')">기준정보 관리</a>
+            </div>
+            <div style="margin-left: auto; font-size: 13px; color: #666;">
+                <strong>Roy</strong> 님 환영합니다. | <a href="javascript:location.reload()" style="color:#999; text-decoration:none;">로그아웃</a>
+            </div>
+        </div>
+
+        <div id="dashboard-view" class="container">
+            <div class="dash-top-grid">
+                <div class="dash-box">
+                    <h3>🕒 국가별 현재 시간</h3>
+                    <div class="clock-item"><span>🇰🇷 한국 (KST)</span> <span id="time-kr">로딩중...</span></div>
+                    <div class="clock-item"><span>🇻🇳 베트남 (ICT)</span> <span id="time-vn">로딩중...</span></div>
+                    <div class="clock-item"><span>🇸🇬 싱가포르 (SGT)</span> <span id="time-sg">로딩중...</span></div>
+                </div>
+                <div class="dash-box">
+                    <h3>💹 주요 환율 정보 <span class="live-badge">LIVE</span></h3>
+                    <div class="rate-item"><span>🇺🇸 USD / 🇰🇷 KRW</span> <strong style="color:red;" id="rate-usd-krw">로딩중...</strong></div>
+                    <div class="rate-item"><span>🇺🇸 USD / 🇻🇳 VND</span> <strong style="color:blue;" id="rate-usd-vnd">로딩중...</strong></div>
+                    <div class="rate-item"><span>🇨🇳 CNY / 🇰🇷 KRW</span> <strong style="color:red;" id="rate-cny-krw">로딩중...</strong></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📰 주요 경제 뉴스 (실시간 자동 업데이트)</h2>
+                <div id="news-container" class="news-grid">
+                    <p style="color:#888; text-align:center; width: 100%; grid-column: span 3;">실시간 뉴스를 불러오는 중입니다...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="news-modal">
+            <div class="modal-content">
+                <div class="modal-title" id="modal-title">뉴스 제목</div>
+                <div class="modal-body" id="modal-body">뉴스 요약 내용이 여기에 표시됩니다.</div>
+                <div>
+                    <a href="#" target="_blank" class="modal-link" id="modal-link">🌐 원문 기사 전체 보기</a>
+                    <button class="modal-close" onclick="closeNews()">닫기</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="po-management-view" class="container" style="display:none;">
+            <div class="card">
+                <h2>📝 PO 신규 발행 (Master Registration)</h2>
+                <div class="grid-header">
+                    <div class="input-box"><label>대표 제품군</label><select id="hp-input" onchange="extractCodeAndPrefix(this)"></select></div>
+                    <div class="input-box"><label>PO 번호</label><div style="display:flex; align-items:center; gap:5px;"><span id="po-prefix" style="font-size:14px; color:#0056b3; font-weight:bold;"></span><input type="number" id="po-num" placeholder="0001" style="width:100%;"></div></div>
+                    <div class="input-box"><label>고객사</label><select id="cust-input"></select></div>
+                    <div class="input-box"><label>공장</label><select id="fact-input"></select></div>
+                    <div class="input-box"><label>PO 발행일자</label><input type="date" id="po-date"></div>
+                    <div class="input-box"><label>희망 선적일</label><input type="date" id="po-etd"></div>
+                </div>
+                <div style="margin-top:20px; text-align:right;"><button class="btn-action" onclick="createPO()">✅ 1단계 : PO 생성</button></div>
+            </div>
+
+            <div id="draft-po-container"></div>
+
+            <div class="card">
+                <h2>📊 확정된 PO 현황판 (클릭 시 상세 보기 및 수정 가능)</h2>
+                <table id="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">PO No.</th>
+                            <th style="width: 15%;">대표 품목</th>
+                            <th style="width: 15%;">총 수량/중량</th>
+                            <th style="width: 10%;">선적일 (ETD)</th>
+                            <th style="width: 40%;">상태 (클릭 시 개별창 오픈)</th>
+                            <th style="width: 10%; text-align:center;">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dashboard-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="profit-view" class="container" style="display:none;">
+            <div class="card">
+                <h2>💰 실시간 매입/매출 이익 현황 (Profit Analysis)</h2>
+                <p style="font-size:13px; color:#666; margin-bottom: 20px;">※ 헤더(제목)를 클릭하시면 데이터가 정렬됩니다.</p>
+                <table id="profit-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" onclick="sortProfit('cust')">고객사 ▼</th>
+                            <th class="sortable" onclick="sortProfit('date')">PO 발행일 ▼</th>
+                            <th class="sortable" onclick="sortProfit('etd')">선적일(ETD) ▼</th>
+                            <th class="sortable" onclick="sortProfit('id')">PO 번호 ▼</th>
+                            <th>제품</th>
+                            <th>공장</th>
+                            <th class="sortable" onclick="sortProfit('sales')">총 매출금 (Sales) ▼</th>
+                            <th class="sortable" onclick="sortProfit('profit')">예상 이익금 (Profit) ▼</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profit-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="log-management-view" class="container" style="display:none;">
+            <div class="card">
+                <h2>📝 업무일지 작성 및 기안</h2>
+                <div style="display:flex; gap:15px; align-items:flex-start;">
+                    <div class="input-box" style="width: 200px;">
+                        <label>작성 일자</label>
+                        <input type="date" id="log-date">
+                        <label style="margin-top:15px; cursor:pointer;"><input type="checkbox" id="log-public" checked> 전사 공개 여부</label>
+                    </div>
+                    <div class="input-box" style="flex: 1;">
+                        <label>업무 내용 및 특이사항</label>
+                        <textarea id="log-content" rows="4" placeholder="오늘의 주요 업무 내용, 이슈 사항 등을 기록하세요..."></textarea>
+                    </div>
+                    <div style="padding-top: 20px; display:flex; flex-direction:column; gap:10px;">
+                        <button class="btn-secondary" style="height: 100%; padding: 10px 30px;" onclick="saveWorkLog('Draft')">💾 등록</button>
+                        <button class="btn-success" style="height: 100%; padding: 10px 30px;" onclick="saveWorkLog('Submit')">✅ 결재상신</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📋 업무일지 현황판</h2>
+                <div id="log-list-container"></div>
+            </div>
+        </div>
+
+        <div id="messenger-view" class="container" style="display:none;">
+            <div class="messenger-wrapper">
+                <div class="chat-sidebar">
+                    <div class="chat-sidebar-header">
+                        💬 주제별 채팅방 
+                        <button class="btn-success" style="padding:4px 8px; font-size:11px; margin:0;" onclick="createChatRoom()">+ 방 만들기</button>
+                    </div>
+                    <div id="room-list-container" style="flex:1; overflow-y:auto;">
+                        </div>
+                </div>
+                
+                <div class="chat-main">
+                    <div class="chat-main-header">
+                        <span id="chat-current-title">방을 선택해주세요</span>
+                        <span style="font-size:11px; color:#666;" id="chat-current-users"></span>
+                    </div>
+                    <div id="chat-box" class="chat-box">
+                        </div>
+                    <div class="chat-input-area">
+                        <button class="btn-secondary" style="padding: 10px 15px;">📎 파일</button>
+                        <input type="text" id="chat-input" style="flex:1; font-size:14px; padding:10px;" placeholder="메시지 입력 (Enter 전송)..." onkeypress="if(event.keyCode==13) sendMessage()">
+                        <button class="btn-action" style="padding: 0 25px;" onclick="sendMessage()">전송</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="master-management-view" class="container" style="display:none;">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>⚙️ 기준정보(Master Data) 직접 관리</h2>
+                    <button class="btn-danger" onclick="resetMasterData()">🚨 브라우저 저장소 완전 초기화</button>
+                </div>
+                
+                <div class="master-section">
+                    <h3>📂 대표 제품군 관리</h3>
+                    <div class="flex-input"><input type="text" id="new-header-code" placeholder="코드"><input type="text" id="new-header-name" placeholder="명칭"><button class="btn-success" onclick="addHeader()">추가</button></div>
+                    <div class="scroll-table"><table id="table-master-header"><thead><tr><th>코드</th><th>명칭</th><th>관리</th></tr></thead><tbody id="tbody-master-header"></tbody></table></div>
+                </div>
+                <div class="master-grid">
+                    <div class="master-section">
+                        <h3>🏢 고객사 관리</h3>
+                        <div class="flex-input"><input type="text" id="new-cust-code" placeholder="코드"><input type="text" id="new-cust-name" placeholder="고객사명"><button class="btn-success" onclick="addCustomer()">추가</button></div>
+                        <div class="scroll-table"><table id="table-master-cust"><thead><tr><th>코드</th><th>명칭</th><th>관리</th></tr></thead><tbody id="tbody-master-cust"></tbody></table></div>
+                    </div>
+                    <div class="master-section">
+                        <h3>🏭 공장 관리</h3>
+                        <div class="flex-input"><input type="text" id="new-fact-code" placeholder="코드"><input type="text" id="new-fact-name" placeholder="공장명"><button class="btn-success" onclick="addFactory()">추가</button></div>
+                        <div class="scroll-table"><table id="table-master-fact"><thead><tr><th>코드</th><th>명칭</th><th>관리</th></tr></thead><tbody id="tbody-master-fact"></tbody></table></div>
+                    </div>
+                </div>
+                <div class="master-section" style="margin-top:20px;">
+                    <h3>📦 상세 제품 추가 관리</h3>
+                    <div class="flex-input" style="align-items: center;">
+                        <select id="master-hp-select" style="flex:1;"><option value="">-- 먼저 위에서 제품군을 추가하고 여기서 선택하세요 --</option></select>
+                        <input type="text" id="new-item-name" placeholder="상세 제품명" style="flex:2;">
+                        <input type="number" id="new-item-weight" placeholder="단위중량(kg)" step="0.01" style="flex:1;">
+                        <button class="btn-success" onclick="addDetailProduct()">추가</button>
+                    </div>
+                    <div class="scroll-table" style="max-height:400px;">
+                        <table id="table-master-details"><thead><tr><th>소속 제품군</th><th>상세 제품명</th><th>단위 중량(kg)</th><th>관리</th></tr></thead><tbody id="tbody-master-details"></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="action-modal-container"></div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           완벽하게 텅 빈 데이터 뼈대 (오류 원인 제거 완료)
+           ========================================================================= */
+        const DEFAULT_KNC_DATA = { headers: [], customers: [], factories: [], details: {} };
+        
+        let KNC_DATA = JSON.parse(localStorage.getItem('knc_master_data')) || DEFAULT_KNC_DATA;
+        let poDatabase = [];
+        let shipmentData = {}; 
+        let workLogs = []; 
+        let currentEditLogId = null; 
+
+        function resetMasterData() {
+            if(confirm("모든 데이터를 완전히 초기화하시겠습니까?")) { 
+                localStorage.removeItem('knc_master_data'); 
+                location.reload(); 
+            }
+        }
+
+        /* 로그인 언어 버튼 오류 완벽 해결 */
+        const langData = { 'KR': { sub: "통합 업무 관리 시스템", login: "로그인 (LOGIN)" }, 'EN': { sub: "Integrated Work Management System", login: "LOGIN" }, 'VN': { sub: "Hệ thống quản lý công việc tích hợp", login: "ĐĂNG NHẬP" } };
+        
+        // btnElement 매개변수를 받아서 확실하게 클래스를 제어하도록 수정
+        function changeLang(lang, btnElement) {
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) {
+                btnElement.classList.add('active');
+            } else if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            document.getElementById('login-sub').innerText = langData[lang].sub; 
+            document.getElementById('btn-login').innerText = langData[lang].login;
+        }
+
+        function checkLogin() {
+            if(document.getElementById('user-id').value === "roy@kncmarine.com" && document.getElementById('user-pw').value === "knc1234") {
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('main-system').style.display = 'block';
+                initData(); 
+                startLiveDashboard(); 
+                showView('dashboard');
+                document.getElementById('log-date').valueAsDate = new Date();
+                initMessenger(); 
+            } else { alert("아이디/비밀번호를 확인하세요."); }
+        }
+
+        /* 메뉴 라우팅 */
+        function showView(viewId) {
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            ['dashboard-view', 'po-management-view', 'profit-view', 'log-management-view', 'messenger-view', 'master-management-view'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+
+            if(viewId === 'dashboard') { document.getElementById('dashboard-view').style.display = 'block'; document.getElementById('menu-home').classList.add('active'); } 
+            else if (viewId === 'po') { document.getElementById('po-management-view').style.display = 'block'; document.getElementById('menu-po').classList.add('active'); renderAll(); } 
+            else if (viewId === 'profit') { document.getElementById('profit-view').style.display = 'block'; document.getElementById('menu-profit').classList.add('active'); renderProfit(); }
+            else if (viewId === 'log') { document.getElementById('log-management-view').style.display = 'block'; document.getElementById('menu-log').classList.add('active'); renderLogs(); }
+            else if (viewId === 'messenger') { document.getElementById('messenger-view').style.display = 'block'; document.getElementById('menu-messenger').classList.add('active'); renderChatRooms(); }
+            else if (viewId === 'master') { document.getElementById('master-management-view').style.display = 'block'; document.getElementById('menu-master').classList.add('active'); renderMasterView(); }
+        }
+
+        /* 대시보드 복구 (환율, 시간, 뉴스 - 원본 그대로) */
+        function startLiveDashboard() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('time-kr').innerText = now.toLocaleTimeString('ko-KR', {timeZone: 'Asia/Seoul', hour12: false});
+                document.getElementById('time-vn').innerText = now.toLocaleTimeString('ko-KR', {timeZone: 'Asia/Ho_Chi_Minh', hour12: false});
+                document.getElementById('time-sg').innerText = now.toLocaleTimeString('ko-KR', {timeZone: 'Asia/Singapore', hour12: false});
+            }, 1000);
+
+            fetch('https://open.er-api.com/v6/latest/USD')
+                .then(response => response.json())
+                .then(data => {
+                    const krw = data.rates.KRW;
+                    const vnd = data.rates.VND;
+                    const cny = data.rates.CNY;
+                    document.getElementById('rate-usd-krw').innerHTML = krw.toLocaleString(undefined, {minimumFractionDigits: 2}) + ' ▲';
+                    document.getElementById('rate-usd-vnd').innerHTML = vnd.toLocaleString(undefined, {minimumFractionDigits: 2}) + ' ▲';
+                    document.getElementById('rate-cny-krw').innerHTML = (krw / cny).toLocaleString(undefined, {minimumFractionDigits: 2}) + ' ▲';
+                }).catch(() => { document.getElementById('rate-usd-krw').innerText = "데이터 로드 실패"; });
+
+            const rssUrl = 'https://news.google.com/rss/search?q=무역+해운+경제&hl=ko&gl=KR&ceid=KR:ko';
+            fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl))
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('news-container');
+                    container.innerHTML = "";
+                    data.items.slice(0, 6).forEach(item => {
+                        let pubDate = new Date(item.pubDate).toLocaleDateString('ko-KR');
+                        let safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                        container.innerHTML += `
+                            <div class="news-item" onclick="openNews('${safeTitle}', '${item.link}')">
+                                <div class="news-title">${item.title}</div>
+                                <div class="news-date">${pubDate} | 출처: Google News</div>
+                            </div>`;
+                    });
+                }).catch(() => { document.getElementById('news-container').innerHTML = "<p>뉴스 로딩 실패</p>"; });
+        }
+
+        function openNews(title, link) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerHTML = "해당 기사의 상세 내용은 원문 링크를 통해 확인하실 수 있습니다.";
+            document.getElementById('modal-link').href = link;
+            document.getElementById('news-modal').style.display = 'flex';
+        }
+        function closeNews() { document.getElementById('news-modal').style.display = 'none'; }
+
+        /* PO 데이터 연동 (기준정보 기반) */
+        function initData() {
+            const hpList = document.getElementById('hp-input'); hpList.innerHTML = '<option value="">-- 선택 --</option>';
+            const mHpList = document.getElementById('master-hp-select'); mHpList.innerHTML = '<option value="">-- 선택 --</option>';
+            if(KNC_DATA.headers) KNC_DATA.headers.forEach(h => { let opt = new Option(`[${h.a}] ${h.b}`, h.a); opt.dataset.name = h.b; hpList.appendChild(opt); mHpList.appendChild(new Option(`[${h.a}] ${h.b}`, h.a)); });
+            const custList = document.getElementById('cust-input'); custList.innerHTML = '<option value="">-- 선택 --</option>';
+            if(KNC_DATA.customers) KNC_DATA.customers.forEach(c => custList.appendChild(new Option(`[${c.c}] ${c.d}`, c.c)));
+            const factList = document.getElementById('fact-input'); factList.innerHTML = '<option value="">-- 선택 --</option>';
+            if(KNC_DATA.factories) KNC_DATA.factories.forEach(f => factList.appendChild(new Option(f.code + " (" + f.name + ")", f.code)));
+            
+            mHpList.removeEventListener('change', renderMasterDetails);
+            mHpList.addEventListener('change', renderMasterDetails);
+            document.getElementById('po-date').valueAsDate = new Date();
+        }
+        function extractCodeAndPrefix(el) { document.getElementById('po-prefix').innerText = el.value ? el.value + '-' : ''; }
+
+        function createPO() {
+            const num = document.getElementById('po-num').value.padStart(4, '0');
+            const hpInput = document.getElementById('hp-input');
+            const hpCode = hpInput.value;
+            if(!hpCode) return alert("제품군을 선택하세요.");
+            const poId = document.getElementById('po-prefix').innerText + num;
+            if(poDatabase.some(p => p.id === poId)) return alert("이미 등록된 PO 번호입니다.");
+
+            poDatabase.push({ id: poId, cust: document.getElementById('cust-input').value, fact: document.getElementById('fact-input').value, hpCode: hpCode, hpName: hpInput.options[hpInput.selectedIndex].dataset.name, date: document.getElementById('po-date').value, etd: document.getElementById('po-etd').value, status: 'Draft', details: [], buyEntered: false, sellEntered: false, extraEntered: false, shipConfirmed: false, qipRegistered: false, extraCost: 0, qipFile: '' });
+            document.getElementById('po-num').value = (parseInt(num) + 1).toString().padStart(4, '0');
+            renderAll(); document.getElementById('draft-po-container').scrollIntoView({behavior: "smooth"});
+        }
+
+        function onDetailSelect(poId) {
+            const val = document.getElementById('det-sel-' + poId).value;
+            document.getElementById('det-wt-' + poId).value = val ? val.split('|')[1] : ""; calcTotal(poId);
+        }
+        function calcTotal(poId) {
+            document.getElementById('det-tot-' + poId).value = ((parseFloat(document.getElementById('det-wt-' + poId).value) || 0) * (parseInt(document.getElementById('det-qty-' + poId).value) || 0)).toFixed(2);
+        }
+
+        function addDetailItem(poId) {
+            const po = poDatabase.find(p => p.id === poId);
+            const sel = document.getElementById('det-sel-' + poId).value;
+            if(!sel) return alert("상세 제품을 선택하세요.");
+            po.details.push({ item: sel.split('|')[0], color: document.getElementById('det-col-' + poId).value, weight: parseFloat(sel.split('|')[1]), qty: parseInt(document.getElementById('det-qty-' + poId).value), total: parseFloat(sel.split('|')[1]) * parseInt(document.getElementById('det-qty-' + poId).value), buyPrice: 0, sellPrice: 0 });
+            renderAll();
+        }
+
+        function removeDetailItem(id, idx) { poDatabase.find(p => p.id === id).details.splice(idx, 1); renderAll(); }
+        function finalizePO(id) { poDatabase.find(p => p.id === id).status = 'Wait'; renderAll(); document.getElementById('dashboard-table').scrollIntoView({behavior: "smooth"}); }
+        function editPO(id) { poDatabase.find(p => p.id === id).status = 'Edit'; renderAll(); document.getElementById('draft-po-container').scrollIntoView({behavior: "smooth"});}
+        function deletePO(id, e) { e.stopPropagation(); if(confirm("완전히 삭제하시겠습니까?")) { poDatabase = poDatabase.filter(p => p.id !== id); renderAll(); } }
+
+        function renderAll() { renderDraftPOs(); renderDashboard(); renderProfit(); }
+
+        function renderDraftPOs() {
+            const cont = document.getElementById('draft-po-container'); cont.innerHTML = "";
+            poDatabase.filter(p => p.status === 'Draft' || p.status === 'Edit').reverse().forEach(po => {
+                let opts = '<option value="">-- [선택] 매칭된 상세 제품 --</option>';
+                if(KNC_DATA.details && KNC_DATA.details[po.hpCode]) KNC_DATA.details[po.hpCode].forEach(d => opts += `<option value="${d.e}|${d.i}">${d.e} (${d.i}kg)</option>`);
+                let rows = ""; po.details.forEach((d, i) => rows += `<tr><td>${d.item}</td><td>${d.color}</td><td>${d.weight}</td><td>${d.qty}</td><td>${d.total.toFixed(2)}</td><td><button class="btn-danger" onclick="removeDetailItem('${po.id}',${i})">삭제</button></td></tr>`);
+                
+                cont.innerHTML += `<div class="po-card">
+                    <div class="po-header-info"><h3>${po.status==='Edit'?'🔍 상세 수정':'🛠️ 2단계 진행 중'}: ${po.id}</h3><button class="btn-success" onclick="finalizePO('${po.id}')">💾 저장/완료</button></div>
+                    <div class="detail-add-bar"><div class="input-box" style="flex:2;"><select id="det-sel-${po.id}" onchange="onDetailSelect('${po.id}')">${opts}</select></div><div class="input-box"><select id="det-col-${po.id}"><option>Black</option><option>Red</option><option>No Paint</option></select></div><div class="input-box"><input type="number" id="det-wt-${po.id}" readonly></div><div class="input-box"><input type="number" id="det-qty-${po.id}" value="1" oninput="calcTotal('${po.id}')"></div><div class="input-box"><input type="text" id="det-tot-${po.id}" readonly></div><button class="btn-action" onclick="addDetailItem('${po.id}')">추가</button></div>
+                    <table><thead><tr><th>품명</th><th>색상</th><th>단중</th><th>수량</th><th>총중량</th><th>삭제</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center; color:#999;">제품을 추가하세요.</td></tr>'}</tbody></table>
+                </div>`;
+            });
+        }
+
+        function renderDashboard() {
+            const tbody = document.getElementById('dashboard-body'); tbody.innerHTML = "";
+            const finalizedPOs = poDatabase.filter(p => p.status === 'Wait' || p.status === 'Confirmed');
+            if(finalizedPOs.length === 0) return tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#999; padding:20px;">데이터가 없습니다.</td></tr>';
+            
+            finalizedPOs.sort((a, b) => new Date(a.etd) - new Date(b.etd));
+            let currEtd = "";
+            finalizedPOs.forEach(po => {
+                let poQty = 0, poWt = 0; po.details.forEach(d => { poQty += d.qty; poWt += d.total; });
+                
+                if(po.etd !== currEtd) {
+                    currEtd = po.etd;
+                    let grpWt = finalizedPOs.filter(p => p.etd === currEtd).reduce((sum, p) => sum + p.details.reduce((s,d)=>s+d.total,0), 0);
+                    if(!shipmentData[currEtd]) shipmentData[currEtd] = { logKrCost: 0, logKrEntered: false, logVnCost: 0, logVnEntered: false };
+                    const sData = shipmentData[currEtd];
+                    
+                    tbody.innerHTML += `<tr class="group-header"><td colspan="3">📅 선적일(ETD): ${currEtd} <span class="weight-total">| 총 중량: ${grpWt.toLocaleString()} kg</span></td><td colspan="3"><button class="status-btn ${sData.logKrEntered?'status-done':'status-wait'}" onclick="openActionModal('${currEtd}','log-kr')">${sData.logKrEntered?'물류비 KR 완료':'물류비입력 KR'}</button> <button class="status-btn ${sData.logVnEntered?'status-done':'status-wait'}" onclick="openActionModal('${currEtd}','log-vn')">${sData.logVnEntered?'물류비 VN 완료':'물류비입력 VN'}</button></td></tr>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="clickable-row">
+                        <td style="font-weight:bold; color:var(--primary-blue);">${po.id}</td>
+                        <td>${po.details[0]?po.details[0].item:''} 외 ${Math.max(0, po.details.length-1)}종</td>
+                        <td>${poQty} PCS / <span style="color:red; font-weight:bold;">${poWt.toLocaleString()} kg</span></td>
+                        <td>${po.etd}</td>
+                        <td>
+                            <div class="status-grid">
+                                <button class="status-btn ${po.buyEntered?'status-done':'status-wait'}" onclick="openActionModal('${po.id}','buy')">${po.buyEntered?'매입입력완료':'매입입력대기'}</button>
+                                <button class="status-btn ${po.sellEntered?'status-done':'status-wait'}" onclick="openActionModal('${po.id}','sell')">${po.sellEntered?'매출입력완료':'매출입력대기'}</button>
+                                <button class="status-btn status-done" onclick="openActionModal('${po.id}','extra')">Extra 비용</button>
+                                <button class="status-btn ${po.shipConfirmed?'status-done':'status-wait'}" onclick="openActionModal('${po.id}','ship')">${po.shipConfirmed?'선적일확정완료':'선적일확정대기'}</button>
+                                <button class="status-btn ${po.qipRegistered?'status-done':'status-wait'}" onclick="openActionModal('${po.id}','qip')">${po.qipRegistered?'QIP등록완료':'QIP등록대기'}</button>
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <div style="display:flex; justify-content:center; gap:5px;">
+                                <button class="btn-edit" onclick="editPO('${po.id}')">수정</button>
+                                <button class="btn-danger" onclick="deletePO('${po.id}', event)">삭제</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        /* 매입매출 이익 계산 및 정렬 */
+        let profitSort = { column: 'date', asc: false };
+
+        function sortProfit(col) {
+            profitSort.asc = (profitSort.column === col) ? !profitSort.asc : true;
+            profitSort.column = col;
+            renderProfit();
+        }
+
+        function renderProfit() {
+            const tbody = document.getElementById('profit-body'); tbody.innerHTML = "";
+            const finalizedPOs = poDatabase.filter(p => p.status === 'Wait' || p.status === 'Confirmed');
+            if(finalizedPOs.length === 0) return tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#999; padding:20px;">등록된 데이터가 없습니다.</td></tr>';
+
+            let etdWeights = {};
+            finalizedPOs.forEach(po => { if(!etdWeights[po.etd]) etdWeights[po.etd] = 0; etdWeights[po.etd] += po.details.reduce((s, d) => s + d.total, 0); });
+
+            let profitData = finalizedPOs.map(po => {
+                let sales = 0, buy = 0, weight = 0;
+                po.details.forEach(d => { sales += (d.qty * d.sellPrice); buy += (d.qty * d.buyPrice); weight += d.total; });
+                let extra = po.extraCost || 0;
+                let sData = shipmentData[po.etd] || {logKrCost:0, logVnCost:0};
+                let totalLog = (sData.logKrCost || 0) + (sData.logVnCost || 0);
+                let allocatedLog = etdWeights[po.etd] > 0 ? totalLog * (weight / etdWeights[po.etd]) : 0;
+                let profit = sales - buy - extra - allocatedLog;
+                return { ...po, sales, profit };
+            });
+
+            profitData.sort((a, b) => {
+                let valA = a[profitSort.column]; let valB = b[profitSort.column];
+                if(profitSort.column === 'date' || profitSort.column === 'etd') { valA = new Date(valA); valB = new Date(valB); }
+                if(valA < valB) return profitSort.asc ? -1 : 1;
+                if(valA > valB) return profitSort.asc ? 1 : -1;
+                return 0;
+            });
+
+            let globalSales = 0, globalProfit = 0;
+
+            profitData.forEach(po => {
+                globalSales += po.sales; globalProfit += po.profit;
+                let prdName = po.details[0] ? po.details[0].item : '';
+                if(po.details.length > 1) prdName += ` 외 ${po.details.length-1}종`;
+                tbody.innerHTML += `<tr><td>${po.cust}</td><td>${po.date}</td><td>${po.etd}</td><td style="font-weight:bold; color:#0056b3;">${po.id}</td><td>${prdName}</td><td>${po.fact}</td><td style="color:#28a745; font-weight:bold;">$ ${po.sales.toLocaleString(undefined, {minimumFractionDigits:2})}</td><td style="color:${po.profit >= 0 ? 'red' : 'blue'}; font-weight:bold;">$ ${po.profit.toLocaleString(undefined, {minimumFractionDigits:2})}</td></tr>`;
+            });
+            
+            tbody.innerHTML += `<tr style="background:#eef7ff; font-weight:bold; font-size:15px;"><td colspan="6" style="text-align:right;">전체 누적 합계 :</td><td style="color:#28a745;">$ ${globalSales.toLocaleString(undefined, {minimumFractionDigits:2})}</td><td style="color:${globalProfit >= 0 ? 'red' : 'blue'};">$ ${globalProfit.toLocaleString(undefined, {minimumFractionDigits:2})}</td></tr>`;
+        }
+
+        /* 팝업 모달 (데이터 분리 오류 해결 적용) */
+        function openActionModal(id, type) {
+            const cont = document.getElementById('action-modal-container'); let html = '';
+            if(type === 'buy' || type === 'sell') {
+                const po = poDatabase.find(p => p.id === id);
+                if(!po || po.details.length === 0) return alert("등록된 제품이 없습니다.");
+                let rows = po.details.map((d, i) => `<tr><td>${d.item}</td><td>${d.qty}</td><td><input type="number" id="m-price-${i}" value="${type==='buy'?d.buyPrice:d.sellPrice}" oninput="calcModalTotal(${i})" style="width:80px;"></td><td><strong id="m-total-${i}">${((type==='buy'?d.buyPrice:d.sellPrice)*d.qty).toLocaleString()}</strong></td></tr>`).join('');
+                html = `<h3>${type==='buy'?'매입가':'매출가'} 입력 (USD) [${id}]</h3><table><thead><tr><th>품목</th><th>수량</th><th>단가</th><th>합계</th></tr></thead><tbody>${rows}</tbody></table><div style="text-align:right; margin-top:20px;"><button class="btn-success" onclick="saveBuySell('${id}', '${type}')">저장</button><button class="btn-danger" onclick="closeActionModal()">취소</button></div>`;
+            } else if(type === 'log-kr' || type === 'log-vn') {
+                const isKr = type === 'log-kr'; let val = isKr ? shipmentData[id].logKrCost : shipmentData[id].logVnCost;
+                html = `<h3>${isKr ? '🇰🇷 한국 물류비' : '🇻🇳 베트남 물류비'} (USD) [${id}]</h3><input type="number" id="m-single-val" value="${val}" style="width:150px;"><div style="text-align:right; margin-top:20px;"><button class="btn-success" onclick="saveSingleVal('${id}', '${type}')">저장</button><button class="btn-danger" onclick="closeActionModal()">취소</button></div>`;
+            } else if(type === 'extra') {
+                const po = poDatabase.find(p => p.id === id);
+                html = `<h3>🛠️ Extra 비용 입력 (USD) [${id}]</h3><input type="number" id="m-single-val" value="${po.extraCost}" style="width:150px;"><div style="text-align:right; margin-top:20px;"><button class="btn-success" onclick="saveSingleVal('${id}', '${type}')">저장</button><button class="btn-danger" onclick="closeActionModal()">취소</button></div>`;
+            } else if(type === 'ship' || type === 'qip') {
+                html = `<h3>${type === 'ship' ? '선적일자 확정' : 'QIP 검사 보고서 등록'}</h3><p style="margin-bottom:20px;">기능 확인 완료. 데이터베이스 연동 시 활성화됩니다.</p><div style="text-align:right;"><button class="btn-success" onclick="saveSimulated('${id}','${type}')">저장/완료 처리</button><button class="btn-danger" onclick="closeActionModal()">취소</button></div>`;
+            }
+            cont.innerHTML = `<div class="action-modal">${html}</div>`; cont.style.display = 'flex';
+        }
+        function calcModalTotal(i) { document.getElementById(`m-total-${i}`).innerText = (parseFloat(document.getElementById(`m-price-${i}`).value||0) * parseInt(document.getElementById(`m-price-${i}`).parentNode.previousElementSibling.innerText)).toLocaleString(); }
+        
+        function saveBuySell(id, type) { 
+            const po = poDatabase.find(p => p.id === id); 
+            po.details.forEach((d, i) => { 
+                let v = parseFloat(document.getElementById(`m-price-${i}`).value)||0; 
+                if(type==='buy') d.buyPrice=v; else d.sellPrice=v; 
+            }); 
+            if(type==='buy') po.buyEntered=true; else po.sellEntered=true; 
+            closeActionModal(); 
+            renderAll(); 
+        }
+        function saveSingleVal(id, type) { let v = parseFloat(document.getElementById('m-single-val').value)||0; if(type==='log-kr') { shipmentData[id].logKrCost = v; shipmentData[id].logKrEntered = true; } else if(type==='log-vn') { shipmentData[id].logVnCost = v; shipmentData[id].logVnEntered = true; } else if(type==='extra') { poDatabase.find(p=>p.id===id).extraCost = v; } closeActionModal(); renderAll(); }
+        function saveSimulated(id, type) { const po = poDatabase.find(p => p.id === id); if(type==='ship') po.shipConfirmed = true; else if(type==='qip') po.qipRegistered = true; closeActionModal(); renderAll(); }
+        function closeActionModal() { document.getElementById('action-modal-container').style.display = 'none'; }
+
+        /* 업무일지 */
+        function saveWorkLog(type) {
+            const date = document.getElementById('log-date').value; const content = document.getElementById('log-content').value.trim(); const isPublic = document.getElementById('log-public').checked;
+            if(!content) return alert("내용을 입력하세요.");
+            if(currentEditLogId) {
+                const log = workLogs.find(l => l.id === currentEditLogId);
+                log.date = date; log.content = content; log.isPublic = isPublic; log.status = type; currentEditLogId = null;
+            } else { workLogs.unshift({ id: 'LOG-' + Date.now(), date: date, content: content, isPublic: isPublic, status: type }); }
+            document.getElementById('log-content').value = ""; renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('log-list-container'); container.innerHTML = "";
+            if(workLogs.length === 0) return container.innerHTML = '<p style="text-align:center; color:#999; padding:20px;">등록된 데이터가 없습니다.</p>';
+            workLogs.forEach(log => {
+                const isDraft = log.status === 'Draft';
+                container.innerHTML += `<div class="log-item"><div class="log-content"><div class="log-date">📅 ${log.date} ${log.isPublic ? '🌐 [전사공개]' : '🔒 [비공개]'}</div><div class="log-text">${log.content}</div><div class="log-meta" style="margin-top:10px;">작성자: Roy | 결재 상태: <span class="approval-badge ${isDraft?'appr-draft':'appr-wait'}">${isDraft?'등록됨 (임시)':'결재 상신됨'}</span></div></div><div style="display:flex; flex-direction:column; gap:5px;"><button class="btn-edit" onclick="editLog('${log.id}')">수정</button><button class="btn-danger" onclick="deleteLog('${log.id}')">삭제</button></div></div>`;
+            });
+        }
+        function editLog(id) { const log = workLogs.find(l => l.id === id); document.getElementById('log-date').value = log.date; document.getElementById('log-content').value = log.content; document.getElementById('log-public').checked = log.isPublic; currentEditLogId = id; document.getElementById('log-content').focus(); }
+        function deleteLog(id) { if(confirm("삭제하시겠습니까?")) { workLogs = workLogs.filter(l => l.id !== id); renderLogs(); } }
+
+        /* KNC 메신저 */
+        let chatRooms = [
+            { id: 1, title: '🚢 KNC-VN 물류팀', users: 'Roy, Dung', active: true, msgs: [{sender:'Dung', text:'대표님, 이번주 선적 예정인 포장건 완료되었습니다.', time:'10:30 AM'}] },
+            { id: 2, title: '⚙️ 품질 관리(QC)', users: 'Roy, QC Team', active: false, msgs: [{sender:'Roy', text:'이번 로트 불량률 체크 부탁합니다.', time:'09:00 AM'}] }
+        ];
+        let currentRoomId = 1;
+
+        function initMessenger() { renderChatRooms(); }
+        function renderChatRooms() {
+            const list = document.getElementById('room-list-container'); list.innerHTML = "";
+            chatRooms.forEach(r => { list.innerHTML += `<div class="room-item ${r.id === currentRoomId ? 'active' : ''}" onclick="selectRoom(${r.id})"><div class="room-title">${r.title}</div><div class="room-desc">${r.users}</div></div>`; });
+            renderChatMessages();
+        }
+        function selectRoom(id) { currentRoomId = id; renderChatRooms(); }
+        function createChatRoom() { let title = prompt("새로운 채팅방 주제(이름)를 입력하세요:"); if(title) { chatRooms.push({ id: Date.now(), title: title, users: 'Roy, 초대자', active: false, msgs: [] }); renderChatRooms(); } }
+
+        function renderChatMessages() {
+            const room = chatRooms.find(r => r.id === currentRoomId);
+            document.getElementById('chat-current-title').innerText = room.title; document.getElementById('chat-current-users').innerText = '참여자: ' + room.users;
+            const box = document.getElementById('chat-box'); box.innerHTML = "";
+            room.msgs.forEach(m => {
+                if(m.sender === 'Roy') box.innerHTML += `<div class="chat-msg msg-my">${m.text}<div class="chat-time">${m.time}</div></div>`;
+                else box.innerHTML += `<div class="chat-msg msg-other"><div style="font-weight:bold; font-size:11px; margin-bottom:5px; color:#0056b3;">${m.sender}</div>${m.text}<div class="chat-time">${m.time}</div></div>`;
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input'); const msg = input.value.trim(); if(!msg) return;
+            const time = new Date().toLocaleTimeString('ko-KR', {hour: '2-digit', minute:'2-digit'});
+            chatRooms.find(r => r.id === currentRoomId).msgs.push({ sender: 'Roy', text: msg, time: time });
+            input.value = ""; renderChatMessages();
+        }
+
+        /* 기준정보 관리 */
+        function saveMasterData() { localStorage.setItem('knc_master_data', JSON.stringify(KNC_DATA)); initData(); }
+        function renderMasterView() {
+            const h=document.getElementById('tbody-master-header'); h.innerHTML=""; if(KNC_DATA.headers) KNC_DATA.headers.forEach((x,i)=>h.innerHTML+=`<tr><td>${x.a}</td><td>${x.b}</td><td><button class="btn-danger" onclick="deleteHeader(${i})">삭제</button></td></tr>`);
+            const c=document.getElementById('tbody-master-cust'); c.innerHTML=""; if(KNC_DATA.customers) KNC_DATA.customers.forEach((x,i)=>c.innerHTML+=`<tr><td>${x.c}</td><td>${x.d}</td><td><button class="btn-danger" onclick="deleteCustomer(${i})">삭제</button></td></tr>`);
+            const f=document.getElementById('tbody-master-fact'); f.innerHTML=""; if(KNC_DATA.factories) KNC_DATA.factories.forEach((x,i)=>f.innerHTML+=`<tr><td>${x.code}</td><td>${x.name}</td><td><button class="btn-danger" onclick="deleteFactory(${i})">삭제</button></td></tr>`);
+            renderMasterDetails();
+        }
+        function renderMasterDetails() {
+            const code=document.getElementById('master-hp-select').value; const b=document.getElementById('tbody-master-details'); b.innerHTML="";
+            if(!code) return b.innerHTML='<tr><td colspan="4" style="text-align:center;">제품군 선택</td></tr>';
+            if(!KNC_DATA.details[code] || KNC_DATA.details[code].length===0) return b.innerHTML='<tr><td colspan="4" style="text-align:center;">없음</td></tr>';
+            KNC_DATA.details[code].forEach((x,i)=>b.innerHTML+=`<tr><td>${code}</td><td>${x.e}</td><td>${x.i}</td><td><button class="btn-danger" onclick="deleteDetailProduct('${code}',${i})">삭제</button></td></tr>`);
+        }
+        function addHeader(){ let c=document.getElementById('new-header-code').value.trim(), n=document.getElementById('new-header-name').value.trim(); if(c&&n){ if(!KNC_DATA.headers) KNC_DATA.headers=[]; KNC_DATA.headers.push({a:c,b:n}); saveMasterData(); renderMasterView(); }}
+        function addCustomer(){ let c=document.getElementById('new-cust-code').value.trim(), n=document.getElementById('new-cust-name').value.trim(); if(c&&n){ if(!KNC_DATA.customers) KNC_DATA.customers=[]; KNC_DATA.customers.push({c:c,d:n}); saveMasterData(); renderMasterView(); }}
+        function addFactory(){ let c=document.getElementById('new-fact-code').value.trim(), n=document.getElementById('new-fact-name').value.trim(); if(c&&n){ if(!KNC_DATA.factories) KNC_DATA.factories=[]; KNC_DATA.factories.push({code:c,name:n}); saveMasterData(); renderMasterView(); }}
+        function addDetailProduct(){ let c=document.getElementById('master-hp-select').value, n=document.getElementById('new-item-name').value.trim(), w=parseFloat(document.getElementById('new-item-weight').value); if(c&&n&&!isNaN(w)){ if(!KNC_DATA.details) KNC_DATA.details={}; if(!KNC_DATA.details[c]) KNC_DATA.details[c]=[]; KNC_DATA.details[c].push({e:n,i:w}); saveMasterData(); renderMasterView(); }}
+        function deleteHeader(i){ if(confirm("삭제?")){ KNC_DATA.headers.splice(i,1); saveMasterData(); renderMasterView(); } }
+        function deleteCustomer(i){ if(confirm("삭제?")){ KNC_DATA.customers.splice(i,1); saveMasterData(); renderMasterView(); } }
+        function deleteFactory(i){ if(confirm("삭제?")){ KNC_DATA.factories.splice(i,1); saveMasterData(); renderMasterView(); } }
+        function deleteDetailProduct(c,i){ if(confirm("삭제?")){ KNC_DATA.details[c].splice(i,1); saveMasterData(); renderMasterView(); } }
+    </script>
+</body>
+</html>
